@@ -1,13 +1,13 @@
 import { Router } from "express";
-import { db, profilesTable } from "@workspace/db";
+import { getDb, profilesTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { requireAuth, type AuthenticatedRequest } from "../middlewares/auth";
+import { publicProfile, requireAuth, type AuthenticatedRequest } from "../middlewares/auth";
 
 const router = Router();
 
 // Get Profile
 router.get("/profile", requireAuth, async (req: AuthenticatedRequest, res) => {
-  res.json(req.user);
+  res.json(publicProfile(req.user!));
 });
 
 // Update Profile
@@ -16,7 +16,7 @@ router.post("/profile", requireAuth, async (req: AuthenticatedRequest, res) => {
   const updateData = req.body;
 
   try {
-    const result = await db
+    const result = await getDb()
       .update(profilesTable)
       .set({
         name: updateData.name ?? user.name,
@@ -39,7 +39,7 @@ router.post("/profile", requireAuth, async (req: AuthenticatedRequest, res) => {
       .where(eq(profilesTable.id, user.id))
       .returning();
 
-    res.json(result[0]);
+    res.json(publicProfile(result[0]));
   } catch (error) {
     console.error("Update profile error:", error);
     res.status(500).json({ error: "Internal server error" });

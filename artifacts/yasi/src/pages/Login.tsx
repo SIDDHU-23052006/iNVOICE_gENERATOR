@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ProfileSchema, Profile, saveProfile, getProfile } from "@/lib/storage";
+import { ProfileSchema, type SignupProfile, saveProfile } from "@/lib/storage";
 import { signUp, signIn } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,7 @@ export default function Login() {
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState<"signup" | "signin">("signup");
 
-  const form = useForm<Profile>({
+  const form = useForm<SignupProfile>({
     resolver: zodResolver(ProfileSchema),
     defaultValues: {
       type: "organization",
@@ -39,7 +39,7 @@ export default function Login() {
     },
   });
 
-  const onSubmitSignup = async (data: Profile) => {
+  const onSubmitSignup = async (data: SignupProfile) => {
     try {
       const response = await signUp(data);
       saveProfile(response as any);

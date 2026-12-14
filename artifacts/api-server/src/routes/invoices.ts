@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, invoicesTable } from "@workspace/db";
+import { getDb, invoicesTable } from "@workspace/db";
 import { and, eq } from "drizzle-orm";
 import { requireAuth, type AuthenticatedRequest } from "../middlewares/auth";
 
@@ -9,7 +9,7 @@ const router = Router();
 router.get("/invoices/draft", requireAuth, async (req: AuthenticatedRequest, res) => {
   const user = req.user!;
   try {
-    const drafts = await db.select().from(invoicesTable).where(
+    const drafts = await getDb().select().from(invoicesTable).where(
       and(
         eq(invoicesTable.profileId, user.id),
         eq(invoicesTable.isDraft, 1)
@@ -73,7 +73,7 @@ router.post("/invoices/draft", requireAuth, async (req: AuthenticatedRequest, re
 
   try {
     // Delete any existing draft for this user
-    await db.delete(invoicesTable).where(
+    await getDb().delete(invoicesTable).where(
       and(
         eq(invoicesTable.profileId, user.id),
         eq(invoicesTable.isDraft, 1)
@@ -81,7 +81,7 @@ router.post("/invoices/draft", requireAuth, async (req: AuthenticatedRequest, re
     );
 
     // Insert new draft
-    const result = await db.insert(invoicesTable).values({
+    const result = await getDb().insert(invoicesTable).values({
       id: data.id,
       profileId: user.id,
       number: data.number || "DRAFT",

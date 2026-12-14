@@ -23,7 +23,6 @@ export interface Profile {
   taxId?: string;
   website?: string;
   industry?: string;
-  password?: string;
   logo?: string;
   signature?: string;
   stamp?: string;

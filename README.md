@@ -15,14 +15,27 @@ Open http://localhost:3000. The Vite frontend can start independently. Account s
 
 ## Backend
 
-The API uses Express, Drizzle, and PostgreSQL. Set `DATABASE_URL` to a development database connection string and run the schema setup and API from the repo root:
+The API uses Express, Drizzle, and PostgreSQL. Set `DATABASE_URL` to your development database connection string and set `SESSION_SECRET` to a private random value of at least 32 bytes (for example from `openssl rand -hex 32`). Run the schema setup and API from the repo root:
 
 ```sh
 pnpm --filter @workspace/db push
 PORT=3001 pnpm --filter @workspace/api-server dev
 ```
 
-For end-to-end local testing, configure the frontend host to forward `/api` to the API port. Never commit database credentials.
+Vite proxies `/api` to port 3001 by default. Use `YASI_API_PROXY` to specify a different local API host. Never commit database credentials or the session secret.
+
+### Deploy accounts on Vercel
+
+Set **both** `DATABASE_URL` (the existing YaSi PostgreSQL/Neon database with the schema applied) and `SESSION_SECRET` in the Vercel environment you are deploying to, then redeploy. Use separate credentials and a separate database for Preview. Do not reset the Production database or use a new database for existing users. The app uses a same-origin HTTP-only session cookie; keep the UI and `/api` on the same host. Existing sessions must sign in again. Existing passwords are upgraded to salted hashes after successful sign-in.
+
+After deploying, check `/api/healthz` and then create and sign in to a dummy account on the preview environment. A healthy response proves that the API started, not that the database is reachable.
+
+### Local regression checks
+
+```sh
+pnpm --filter @workspace/api-server build
+node --experimental-strip-types --test artifacts/api-server/tests/*.test.mjs
+```
 
 ## Repository map
 

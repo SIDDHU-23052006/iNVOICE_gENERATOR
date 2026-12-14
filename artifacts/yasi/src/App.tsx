@@ -10,14 +10,6 @@ import InvoiceEditor from "@/pages/InvoiceEditor";
 import Profile from "@/pages/Profile";
 import Preferences from "@/pages/Preferences";
 
-import { setAuthTokenGetter } from "@workspace/api-client-react";
-import { getProfile } from "@/lib/storage";
-
-setAuthTokenGetter(() => {
-  const profile = getProfile();
-  return profile?.email || null;
-});
-
 const queryClient = new QueryClient();
 
 function Router() {

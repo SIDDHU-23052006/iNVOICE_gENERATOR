@@ -49,6 +49,7 @@ export default defineConfig({
   server: {
     port,
     strictPort: true,
+    proxy: { "/api": process.env.YASI_API_PROXY || "http://127.0.0.1:3001" },
     host: "0.0.0.0",
     allowedHosts: true,
     fs: {

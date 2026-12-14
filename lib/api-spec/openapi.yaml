@@ -234,8 +234,6 @@ components:
           type: string
         industry:
           type: string
-        password:
-          type: string
         logo:
           type: string
         signature:

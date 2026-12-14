@@ -2,13 +2,16 @@ import { drizzle } from "drizzle-orm/neon-http";
 import { neon } from "@neondatabase/serverless";
 import * as schema from "./schema";
 
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-  // During local development fallback or compile-time check, we can avoid throwing
-  // if we don't call query methods immediately.
+function connect(url: string) {
+  return drizzle(neon(url), { schema });
 }
 
-const sql = neon(databaseUrl || "");
-export const db = drizzle(sql, { schema });
+let db: ReturnType<typeof connect> | undefined;
+
+export function getDb() {
+  const url = process.env.DATABASE_URL?.trim();
+  if (!url) throw new Error("DATABASE_URL is not configured");
+  return db ??= connect(url);
+}
 
 export * from "./schema";

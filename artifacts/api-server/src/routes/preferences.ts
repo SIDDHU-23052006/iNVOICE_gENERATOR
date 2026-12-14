@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, preferencesTable } from "@workspace/db";
+import { getDb, preferencesTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { requireAuth, type AuthenticatedRequest } from "../middlewares/auth";
 
@@ -9,10 +9,10 @@ const router = Router();
 router.get("/preferences", requireAuth, async (req: AuthenticatedRequest, res) => {
   const user = req.user!;
   try {
-    const prefs = await db.select().from(preferencesTable).where(eq(preferencesTable.profileId, user.id)).limit(1);
+    const prefs = await getDb().select().from(preferencesTable).where(eq(preferencesTable.profileId, user.id)).limit(1);
     if (prefs.length === 0) {
       // Create default if missing
-      const result = await db.insert(preferencesTable).values({
+      const result = await getDb().insert(preferencesTable).values({
         profileId: user.id,
         currency: "INR",
         invoiceFormat: "auto",
@@ -36,11 +36,11 @@ router.post("/preferences", requireAuth, async (req: AuthenticatedRequest, res) 
 
   try {
     // Check if preferences row exists
-    const existing = await db.select().from(preferencesTable).where(eq(preferencesTable.profileId, user.id)).limit(1);
+    const existing = await getDb().select().from(preferencesTable).where(eq(preferencesTable.profileId, user.id)).limit(1);
     
     let result;
     if (existing.length === 0) {
-      result = await db.insert(preferencesTable).values({
+      result = await getDb().insert(preferencesTable).values({
         profileId: user.id,
         currency: updateData.currency ?? "INR",
         invoiceFormat: updateData.invoiceFormat ?? "auto",
@@ -55,7 +55,7 @@ router.post("/preferences", requireAuth, async (req: AuthenticatedRequest, res) 
         paymentUpi: updateData.paymentUpi,
       }).returning();
     } else {
-      result = await db.update(preferencesTable).set({
+      result = await getDb().update(preferencesTable).set({
         currency: updateData.currency !== undefined ? updateData.currency : existing[0].currency,
         invoiceFormat: updateData.invoiceFormat !== undefined ? updateData.invoiceFormat : existing[0].invoiceFormat,
         invoicePrefix: updateData.invoicePrefix !== undefined ? updateData.invoicePrefix : existing[0].invoicePrefix,

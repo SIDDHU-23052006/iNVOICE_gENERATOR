@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const ProfileSchema = z.object({
+const StoredProfileSchema = z.object({
   type: z.enum(["organization", "individual"]),
   name: z.string().min(1, "Name is required"),
   contactName: z.string().optional(),
@@ -16,13 +16,16 @@ export const ProfileSchema = z.object({
   taxId: z.string().optional(),
   website: z.string().optional(),
   industry: z.string().optional(),
-  password: z.string().min(6, "Password must be at least 6 characters"),
   logo: z.string().optional(), // base64
   signature: z.string().optional(), // base64
   stamp: z.string().optional(), // base64
 });
 
-export type Profile = z.infer<typeof ProfileSchema>;
+export type Profile = z.infer<typeof StoredProfileSchema>;
+export const ProfileSchema = StoredProfileSchema.extend({
+  password: z.string().min(6, "Password must be at least 6 characters").max(256),
+});
+export type SignupProfile = z.infer<typeof ProfileSchema>;
 
 export const PreferencesSchema = z.object({
   currency: z.enum(["INR", "USD", "EUR", "GBP", "AED", "JPY", "SGD", "CAD", "AUD"]).default("INR"),
@@ -98,11 +101,19 @@ export interface InvoiceData {
 
 export const getProfile = (): Profile | null => {
   const data = localStorage.getItem("yasi_profile");
-  return data ? JSON.parse(data) : null;
+  if (!data) return null;
+  try {
+    const { password, ...profile } = JSON.parse(data);
+    if (password !== undefined) saveProfile(profile);
+    return profile;
+  } catch {
+    return null;
+  }
 };
 
 export const saveProfile = (profile: Profile) => {
-  localStorage.setItem("yasi_profile", JSON.stringify(profile));
+  const { password, ...safe } = profile as Profile & { password?: unknown };
+  localStorage.setItem("yasi_profile", JSON.stringify(safe));
 };
 
 export const getPreferences = (): Preferences => {
@@ -126,8 +137,9 @@ export const getDraftInvoice = (): Partial<InvoiceData> | null => {
   try {
     const parsed = JSON.parse(data) as Partial<InvoiceData>;
     if (parsed.from) {
-      const { logo, signature, stamp, ...rest } = parsed.from as any;
+      const { logo, signature, stamp, password, ...rest } = parsed.from as any;
       parsed.from = rest;
+      if (password !== undefined) saveDraftInvoice(parsed);
     }
     return parsed;
   } catch {
@@ -139,7 +151,7 @@ export const saveDraftInvoice = (invoice: Partial<InvoiceData>) => {
   // Strip large base64 images (logo/signature/stamp) from the draft — they live
   // in the profile and are merged back in when the draft is loaded. This keeps
   // the draft well under the localStorage quota.
-  const { logo, signature, stamp, ...fromWithoutImages } = (invoice.from || {}) as any;
+  const { logo, signature, stamp, password, ...fromWithoutImages } = (invoice.from || {}) as any;
   const slim = { ...invoice, from: fromWithoutImages };
   try {
     localStorage.setItem("yasi_draft_invoice", JSON.stringify(slim));
