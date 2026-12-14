@@ -14,7 +14,7 @@ async function buildAll() {
   const distDir = path.resolve(artifactDir, "dist");
   await rm(distDir, { recursive: true, force: true });
 
-  await esbuild({
+  const options = {
     entryPoints: [
       path.resolve(artifactDir, "src/index.ts"),
       path.resolve(artifactDir, "src/app.ts")
@@ -120,6 +120,18 @@ globalThis.__filename = __bannerUrl.fileURLToPath(import.meta.url);
 globalThis.__dirname = __bannerPath.dirname(globalThis.__filename);
     `,
     },
+  };
+  await esbuild(options);
+  // Vercel compiles the root handler as CommonJS. Keep its dependency
+  // CommonJS as well, without changing the separate local server entry.
+  await esbuild({
+    ...options,
+    entryPoints: [path.resolve(artifactDir, "src/app.ts")],
+    format: "cjs",
+    outExtension: { ".js": ".cjs" },
+    banner: undefined,
+    plugins: [],
+    footer: { js: "module.exports = module.exports.default;" },
   });
 }
 

@@ -6,7 +6,7 @@ test("production bundle starts without a database and serves health separately f
   delete process.env.DATABASE_URL;
   process.env.NODE_ENV = "production";
   process.env.SESSION_SECRET = "test-only-secret-long-enough-for-local-tests";
-  const { default: app } = await import("../dist/app.mjs");
+  const { default: app } = await import("../dist/app.cjs");
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
   try {
